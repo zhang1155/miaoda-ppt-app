@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import type { ReactNode } from 'react';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -7,14 +7,6 @@ const CreatePage = lazy(() => import('./pages/CreatePage'));
 const TemplatesPage = lazy(() => import('./pages/TemplatesPage'));
 const MyWorksPage = lazy(() => import('./pages/MyWorksPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-
-const Loading = () => (
-  <div className="flex items-center justify-center min-h-screen bg-background">
-    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-  </div>
-);
-
-const wrap = (el: ReactNode) => <Suspense fallback={<Loading />}>{el}</Suspense>;
 
 export interface RouteConfig {
   name: string;
@@ -25,53 +17,58 @@ export interface RouteConfig {
   public?: boolean;
 }
 
+// 注意：不在此处包裹 <Suspense>。
+// 每个路由都单独套一个 Suspense 会在路由切换时创建/销毁 Suspense 边界，
+// 导致 React 的删除效果遍历 Portal fiber（Radix Dialog / DropdownMenu / Sheet）
+// 时以错误的父节点调用 removeChild，引发 NotFoundError 崩溃。
+// Suspense 统一放在 App.tsx 的 <Routes> 外层。
 export const routes: RouteConfig[] = [
   {
     name: '首页',
     path: '/',
-    element: wrap(<HomePage />),
+    element: <HomePage />,
     public: true,
     visible: true,
   },
   {
     name: '登录',
     path: '/login',
-    element: wrap(<LoginPage />),
+    element: <LoginPage />,
     public: true,
     visible: false,
   },
   {
     name: '创建',
     path: '/create',
-    element: wrap(<CreatePage />),
+    element: <CreatePage />,
     public: false,
     visible: true,
   },
   {
     name: '编辑',
     path: '/create/:id',
-    element: wrap(<CreatePage />),
+    element: <CreatePage />,
     public: false,
     visible: false,
   },
   {
     name: '模板库',
     path: '/templates',
-    element: wrap(<TemplatesPage />),
+    element: <TemplatesPage />,
     public: true,
     visible: true,
   },
   {
     name: '我的作品',
     path: '/my-works',
-    element: wrap(<MyWorksPage />),
+    element: <MyWorksPage />,
     public: false,
     visible: true,
   },
   {
     name: '设置',
     path: '/settings',
-    element: wrap(<SettingsPage />),
+    element: <SettingsPage />,
     public: false,
     visible: true,
   },
