@@ -14,6 +14,10 @@ const App: React.FC = () => {
       <ErrorBoundary>
         <AuthProvider>
           <ModelProvider>
+            {/* 单一 ErrorBoundary 包裹所有路由：
+                避免对每个 Route 使用 key 化的 ErrorBoundary，
+                key 变化会在路由切换时强制 unmount，触发与 Radix Portal
+                关闭动画的 DOM 竞争，导致 removeChild 崩溃。 */}
             <ErrorBoundary>
               <RouteGuard>
                 <IntersectObserver />
@@ -21,11 +25,7 @@ const App: React.FC = () => {
                   <main className="flex-grow">
                     <Routes>
                       {routes.map((route, index) => (
-                        <Route key={index} path={route.path} element={
-                          <ErrorBoundary key={route.path}>
-                            {route.element}
-                          </ErrorBoundary>
-                        } />
+                        <Route key={index} path={route.path} element={route.element} />
                       ))}
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>

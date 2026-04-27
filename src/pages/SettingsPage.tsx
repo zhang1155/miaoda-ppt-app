@@ -400,11 +400,10 @@ export default function SettingsPage() {
       </div>
 
       {/* 模型表单弹窗
-          key 随 editingModel.id 变化，使弹窗在切换编辑目标时完整重挂载，
-          彻底避免 Radix Portal 残留节点与 React reconcile 同帧导致的 removeChild 错误。
-          onClose 只关闭弹窗，editingModel 在下次打开时再重新赋值。 */}
+          不使用 key 强制重挂载：key 变化会在 Radix Portal 关闭动画仍在运行时
+          触发 React unmount，导致 removeChild 错误。
+          改用 useEffect 在 initial 变化时 reset 表单内容，保证切换编辑目标时数据正确。 */}
       <ModelFormDialog
-        key={editingModel ? `edit-${editingModel.id}` : 'add'}
         open={showModelForm}
         onClose={() => setShowModelForm(false)}
         initial={editingModel}
