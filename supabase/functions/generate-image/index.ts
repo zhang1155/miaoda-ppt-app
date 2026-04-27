@@ -278,29 +278,24 @@ serve(async (req: Request) => {
 
     const {
       prompt,
-      size = '1024x1024',
-      n = 1,
-      style = 'vivid',
-      response_format = 'url',
+      size = '1:1',
+      variants = 1,
     } = body as {
       prompt?: string;
       size?: string;
-      n?: number;
-      style?: string;
-      response_format?: string;
+      variants?: number;
     };
 
     if (!prompt?.trim()) {
       return jsonResp({ success: false, error: '请输入图片描述' }, 400);
     }
 
+    // GrsAI gpt-image-2：size 使用比例格式（如 '3:2'），参数名为 variants
     const requestPayload = {
       model: modelName,
       prompt: prompt.trim(),
-      n: Number(n) || 1,
+      variants: Number(variants) || 1,
       size: String(size),
-      style: String(style),
-      response_format: String(response_format),
     };
 
     console.log(`[generate-image] endpoint=${baseUrl} model=${modelName} size=${size}`);

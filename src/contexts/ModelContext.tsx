@@ -183,10 +183,9 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.functions.invoke('generate-image', {
       body: {
         prompt: params.prompt,
-        size: params.size || '1024x1024',
-        n: params.n || 1,
-        style: params.style || 'vivid',
-        response_format: 'url',
+        // GrsAI gpt-image-2 使用比例格式的 size（如 '3:2'），参数名为 variants
+        size: params.size || '1:1',
+        variants: params.variants ?? 1,
       },
       headers: {
         'x-api-key': model.apiKey,
@@ -244,8 +243,8 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     try {
       const result = await callModel(model, {
         prompt: 'a simple test image, white background',
-        size: '1024x1024',
-        n: 1,
+        size: '1:1',
+        variants: 1,
       });
       return result.success;
     } catch {

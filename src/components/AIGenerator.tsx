@@ -25,6 +25,16 @@ const SIZE_PRESETS: SizePreset[] = [
   { label: '自定义', value: 'custom', ratio: 'custom', width: 1024, height: 1024, apiSize: '1024x1024' },
 ];
 
+// 将预设比例映射到 GrsAI gpt-image-2 API 支持的 size 格式（比例字符串，非像素）
+const getGrsaiSize = (ratio: string): string => ({
+  '16:9':   '3:2',
+  '4:3':    '4:3',
+  '1:1':    '1:1',
+  '9:16':   '2:3',
+  '2.35:1': '3:2',
+  'custom': 'auto',
+} as Record<string, string>)[ratio] ?? 'auto';
+
 const MAX_FILE_SIZE = 1024 * 1024;
 
 async function compressImage(file: File, maxSize = MAX_FILE_SIZE): Promise<File> {
@@ -81,15 +91,9 @@ export default function AIGenerator({ onImageGenerated }: AIGeneratorProps) {
   const enabledModels = models.filter((m) => m.enabled);
 
   const [prompt, setPrompt] = useState('');
-  const [negativePrompt, setNegativePrompt] = useState('');
   const [selectedSize, setSelectedSize] = useState<SizePreset>(SIZE_PRESETS[0]);
   const [customW, setCustomW] = useState('1024');
   const [customH, setCustomH] = useState('1024');
-  const [styleStrength, setStyleStrength] = useState(75);
-  const [detailLevel, setDetailLevel] = useState(70);
-  const [creativity, setCreativity] = useState(50);
-  const [quality, setQuality] = useState(80);
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [generating, setGenerating] = useState(false);
   const [generatedImages, setGeneratedImages] = useState<string[]>([]);
@@ -107,17 +111,13 @@ export default function AIGenerator({ onImageGenerated }: AIGeneratorProps) {
 
     setGenerating(true);
     try {
-      const apiSize = selectedSize.value === 'custom' ? `${customW}x${customH}` : selectedSize.apiSize;
+      // GrsAI gpt-image-2 接受比例格式（如 '3:2'），不接受像素格式（如 '1792x1024'）
+      // 参数名为 variants（非 n），且不支持 negativePrompt / style 等扩展参数
+      const size = getGrsaiSize(selectedSize.value);
       const result = await generateImage({
         prompt: prompt.trim(),
-        negativePrompt: negativePrompt.trim() || undefined,
-        size: apiSize,
-        n: 1,
-        style: 'vivid',
-        styleStrength,
-        detailLevel,
-        creativity,
-        quality,
+        size,
+        variants: 1,
       });
 
       if (!result.success) throw new Error(result.error || '生成失败');
@@ -265,41 +265,6 @@ export default function AIGenerator({ onImageGenerated }: AIGeneratorProps) {
                 placeholder="高"
                 className="flex-1 h-8 px-2 text-xs rounded-md bg-secondary border border-border text-foreground focus:border-ring focus:outline-none"
               />
-            </div>
-          )}
-        </div>
-
-        {/* 高级参数折叠 */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <svg
-              className={`w-3.5 h-3.5 transition-transform duration-150 ${showAdvanced ? 'rotate-90' : ''}`}
-              fill="none" viewBox="0 0 24 24" stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-            高级参数
-          </button>
-          {showAdvanced && (
-            <div className="mt-3 space-y-4 pl-1 fade-in">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">负面提示词</Label>
-                <textarea
-                  value={negativePrompt}
-                  onChange={(e) => setNegativePrompt(e.target.value)}
-                  placeholder="不希望出现的元素，如：模糊、低质量、文字..."
-                  className="w-full text-xs p-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground/60 resize-none focus:border-ring focus:outline-none"
-                  rows={2}
-                />
-              </div>
-              <SliderRow label="风格强度" value={styleStrength} onChange={setStyleStrength} />
-              <SliderRow label="细节级别" value={detailLevel} onChange={setDetailLevel} />
-              <SliderRow label="创意度" value={creativity} onChange={setCreativity} />
-              <SliderRow label="画质" value={quality} onChange={setQuality} />
             </div>
           )}
         </div>

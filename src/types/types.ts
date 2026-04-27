@@ -25,14 +25,8 @@ export interface ModelConfig {
 
 export interface GenerateImageParams {
   prompt: string;
-  negativePrompt?: string;
-  size: string;
-  n?: number;
-  style?: string;
-  styleStrength?: number;
-  detailLevel?: number;
-  creativity?: number;
-  quality?: number;
+  size: string;          // GrsAI gpt-image-2 使用比例格式，如 '3:2'、'1:1'
+  variants?: number;     // 生成数量（原 n，GrsAI 参数名为 variants）
 }
 
 export interface GenerateImageResponse {
