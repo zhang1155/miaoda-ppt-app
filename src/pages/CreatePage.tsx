@@ -142,12 +142,12 @@ export default function CreatePage() {
 
   return (
     <MainLayout fullHeight>
-      {/* ── 顶部工具栏 ─────────────────────────────── */}
+      {/* ── 极简顶部栏 ──────────────────────────────── */}
       <div className="flex items-center gap-2 px-3 md:px-4 h-11 border-b border-border bg-card/60 shrink-0">
-        {/* 返回按钮（移动端） */}
+        {/* 返回按钮 */}
         <button
           type="button"
-          className="md:hidden shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors shrink-0"
           onClick={() => navigate('/my-works')}
           title="返回"
         >
@@ -165,39 +165,52 @@ export default function CreatePage() {
           placeholder="PPT 标题..."
         />
 
-        {/* 右侧操作 */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            className="hidden md:block px-3 py-1 text-xs border border-border text-muted-foreground rounded-lg hover:text-foreground transition-colors"
-            onClick={() => navigate('/my-works')}
-          >
-            我的作品
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            className="px-3 py-1 text-xs border border-border text-muted-foreground rounded-lg disabled:opacity-40 hover:text-foreground transition-colors"
-            onClick={handleSave}
-          >
-            {saving ? '保存中...' : '保存'}
-          </button>
-          <button
-            type="button"
-            disabled={exporting}
-            className="btn-accent px-3 py-1 text-xs rounded-lg disabled:opacity-40"
-            onClick={handleExport}
-          >
-            {exporting ? '导出中...' : '导出'}
-          </button>
-        </div>
+        {/* AI 生成器切换按钮 */}
+        <button
+          type="button"
+          onClick={() => setMobilePanel(mobilePanel === 'ai' ? 'editor' : 'ai')}
+          className={`hidden md:flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors shrink-0 ${
+            mobilePanel === 'ai' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+          }`}
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+          </svg>
+          AI 生成
+        </button>
+
+        {/* 我的作品 */}
+        <button
+          type="button"
+          className="hidden md:flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors shrink-0"
+          onClick={() => navigate('/my-works')}
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+          </svg>
+          我的作品
+        </button>
       </div>
 
-      {/* ── 主体：桌面双栏 / 移动端单栏 ─────────── */}
+      {/* ── 主体 ───────────────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* AI 生成器面板（桌面常驻 / 移动端条件显示） */}
-        <div className={`w-72 shrink-0 border-r border-border bg-card overflow-hidden flex-col ${mobilePanel === 'ai' ? 'flex' : 'hidden md:flex'}`}>
-          {/* AI 生成器 Tab 切换 */}
+        {/* PPT 编辑器 */}
+        <div className="flex-1 min-w-0 flex-col flex">
+          <PPTEditor
+            data={pptData}
+            onChange={setPptData}
+            onSave={handleSave}
+            onExport={handleExport}
+            saving={saving}
+            exporting={exporting}
+          />
+        </div>
+
+        {/* AI 生成器面板（可收起侧栏） */}
+        <div className={`w-80 shrink-0 border-l border-border bg-card overflow-hidden flex-col ${
+          mobilePanel === 'ai' ? 'flex' : 'hidden md:flex'
+        }`}>
+          {/* AI 生成器 Tab */}
           <div className="flex border-b border-border shrink-0">
             {(['image', 'video'] as const).map((tab) => (
               <button
@@ -211,24 +224,13 @@ export default function CreatePage() {
                 }`}
               >
                 {tab === 'image' ? (
-                  <>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-                    </svg>
-                    图片生成
-                  </>
+                  <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>图片生成</>
                 ) : (
-                  <>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
-                    </svg>
-                    视频生成
-                  </>
+                  <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>视频生成</>
                 )}
               </button>
             ))}
           </div>
-          {/* 内容区 */}
           <div className="flex-1 min-h-0 overflow-hidden">
             {aiTab === 'image' ? (
               <AIGenerator onImageGenerated={handleImageGenerated} />
@@ -236,18 +238,6 @@ export default function CreatePage() {
               <AIVideoGenerator onVideoGenerated={handleVideoGenerated} />
             )}
           </div>
-        </div>
-
-        {/* 编辑器面板（桌面常驻 / 移动端条件显示） */}
-        <div className={`flex-1 min-w-0 flex-col ${mobilePanel === 'editor' ? 'flex' : 'hidden md:flex'}`}>
-          <PPTEditor
-            data={pptData}
-            onChange={setPptData}
-            onSave={handleSave}
-            onExport={handleExport}
-            saving={saving}
-            exporting={exporting}
-          />
         </div>
       </div>
 
