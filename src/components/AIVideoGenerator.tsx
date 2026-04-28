@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/db/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { useModel } from '@/contexts/ModelContext';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -45,6 +47,8 @@ function SliderRow({ label, value, onChange, min = 0, max = 100 }: {
 }
 
 export default function AIVideoGenerator({ onVideoGenerated }: AIVideoGeneratorProps) {
+  const { models, activeModelId } = useModel();
+  const { profile } = useAuth();
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('');
   const [resolution, setResolution] = useState('1920x1080');
@@ -61,12 +65,22 @@ export default function AIVideoGenerator({ onVideoGenerated }: AIVideoGeneratorP
 
   const finalResolution = resolution === 'custom' ? `${customW}x${customH}` : resolution;
 
+  const activeModel = models.find((m) => m.id === activeModelId) || models.find((m) => m.enabled) || null;
+  const hasApiKey = !!(activeModel?.apiKey || profile?.api_key);
+
   const handleGenerate = async () => {
     if (!prompt.trim()) { toast.error('请输入视频描述'); return; }
+    if (!hasApiKey) { toast.error('请先在设置页面为当前模型配置 API Key'); return; }
 
     setGenerating(true);
     setGeneratedUrl(null);
     try {
+      const apiKey = activeModel?.apiKey || profile?.api_key || '';
+      const headers: Record<string, string> = {
+        'x-api-key': apiKey,
+        'x-base-url': activeModel?.baseUrl || '',
+        'x-model-name': activeModel?.modelName || '',
+      };
       const { data, error } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt: prompt.trim(),
@@ -77,7 +91,11 @@ export default function AIVideoGenerator({ onVideoGenerated }: AIVideoGeneratorP
           fps,
           motionStrength,
           quality,
+          apiKey,       // 同时 body 也带一份，方便 edge function 兼容
+          baseUrl: activeModel?.baseUrl || '',
+          modelName: activeModel?.modelName || '',
         },
+        headers,
       });
 
       if (error) {

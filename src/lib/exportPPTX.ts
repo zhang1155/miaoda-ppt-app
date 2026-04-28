@@ -85,7 +85,9 @@ function addElementToSlide(
 export async function exportToPPTX(data: PPTData, title: string): Promise<void> {
   const pptx = new PptxGenJS();
   const { w, h } = getSlideDimensions(data.aspectRatio);
-  pptx.layout = 'LAYOUT_WIDE'; // 默认宽屏
+  // 根据比例自定义布局，替代硬编码 LAYOUT_WIDE
+  pptx.defineLayout({ name: 'CUSTOM', w, h });
+  pptx.layout = 'CUSTOM';
 
   // 按 order 排序幻灯片
   const sorted = [...data.slides].sort((a, b) => a.order - b.order);

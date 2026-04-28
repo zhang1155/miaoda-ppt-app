@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-api-key, x-base-url, x-model-name',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -82,7 +82,7 @@ serve(async (req: Request) => {
   }
 
   try {
-    const body: VideoRequest = await req.json();
+    const body: VideoRequest & { apiKey?: string; baseUrl?: string; modelName?: string } = await req.json();
     const {
       prompt, negativePrompt, resolution = '1920x1080',
       duration = 5, style = 'realistic',
@@ -96,20 +96,31 @@ serve(async (req: Request) => {
       );
     }
 
-    const authHeader = req.headers.get('Authorization');
-    const modelConfig = await getActiveVideoModel(authHeader);
+    // ── 凭证优先级：header > body > DB 查找 ──────────────────────────
+    let apiKey = req.headers.get('x-api-key') || body.apiKey || '';
+    let baseUrl = req.headers.get('x-base-url') || body.baseUrl || '';
+    let modelName = req.headers.get('x-model-name') || body.modelName || '';
 
-    if (!modelConfig) {
+    // 如果 header/body 没有凭证，回退到 DB 查找
+    if (!apiKey || !baseUrl) {
+      const authHeader = req.headers.get('Authorization');
+      const modelConfig = await getActiveVideoModel(authHeader);
+      if (modelConfig) {
+        apiKey = modelConfig.apiKey;
+        baseUrl = modelConfig.baseUrl;
+        modelName = modelConfig.modelName;
+      }
+    }
+
+    if (!apiKey) {
       return new Response(
-        JSON.stringify({ success: false, error: '未配置可用的视频生成模型，请前往设置页面添加模型' }),
+        JSON.stringify({ success: false, error: '未配置 API Key，请在设置页面配置模型' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    const { apiKey, baseUrl, modelName } = modelConfig;
-    if (!apiKey || !baseUrl) {
+    if (!baseUrl) {
       return new Response(
-        JSON.stringify({ success: false, error: 'API Key 或接口地址未配置，请在设置页面完善模型信息' }),
+        JSON.stringify({ success: false, error: 'API 接口地址未配置，请在设置页面完善模型信息' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

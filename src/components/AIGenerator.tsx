@@ -18,22 +18,13 @@ interface AIGeneratorProps {
 
 const SIZE_PRESETS: SizePreset[] = [
   { label: '16:9', value: '16:9', ratio: '16:9', width: 1792, height: 1024, apiSize: '1792x1024' },
-  { label: '4:3',  value: '4:3',  ratio: '4:3',  width: 1024, height: 768,  apiSize: '1024x1024' },
+  { label: '4:3',  value: '4:3',  ratio: '4:3',  width: 1024, height: 768,  apiSize: '1024x768' },
   { label: '1:1',  value: '1:1',  ratio: '1:1',  width: 1024, height: 1024, apiSize: '1024x1024' },
   { label: '9:16', value: '9:16', ratio: '9:16', width: 1024, height: 1792, apiSize: '1024x1792' },
-  { label: '2.35:1', value: '2.35:1', ratio: '2.35:1', width: 1792, height: 768, apiSize: '1792x1024' },
+  { label: '2.35:1', value: '2.35:1', ratio: '2.35:1', width: 1792, height: 768, apiSize: '1792x768' },
   { label: '自定义', value: 'custom', ratio: 'custom', width: 1024, height: 1024, apiSize: '1024x1024' },
 ];
 
-// 将预设比例映射到 GrsAI gpt-image-2 API 支持的 size 格式（比例字符串，非像素）
-const getGrsaiSize = (ratio: string): string => ({
-  '16:9':   '3:2',
-  '4:3':    '4:3',
-  '1:1':    '1:1',
-  '9:16':   '2:3',
-  '2.35:1': '3:2',
-  'custom': 'auto',
-} as Record<string, string>)[ratio] ?? 'auto';
 
 const MAX_FILE_SIZE = 1024 * 1024;
 
@@ -111,9 +102,10 @@ export default function AIGenerator({ onImageGenerated }: AIGeneratorProps) {
 
     setGenerating(true);
     try {
-      // GrsAI gpt-image-2 接受比例格式（如 '3:2'），不接受像素格式（如 '1792x1024'）
-      // 参数名为 variants（非 n），且不支持 negativePrompt / style 等扩展参数
-      const size = getGrsaiSize(selectedSize.value);
+      // 预设尺寸用像素格式（如 '1792x1024'），自定义尺寸用用户输入
+      const size = selectedSize.value === 'custom'
+        ? `${customW}x${customH}`
+        : selectedSize.apiSize;
       const result = await generateImage({
         prompt: prompt.trim(),
         size,

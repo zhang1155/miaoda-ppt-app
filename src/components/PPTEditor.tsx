@@ -36,10 +36,10 @@ const SIZE_PRESETS = [
 ];
 
 // ── 缩略图（纯 CSS 渲染） ──────────────────────────────────────────
-function SlideThumbnail({ slide, index, isActive, onClick }: {
-  slide: Slide; index: number; isActive: boolean; onClick: () => void;
+function SlideThumbnail({ slide, index, isActive, onClick, aspectRatio }: {
+  slide: Slide; index: number; isActive: boolean; onClick: () => void; aspectRatio?: string;
 }) {
-  const ratio = SLIDE_RATIO['16:9'];
+  const ratio = SLIDE_RATIO[aspectRatio ?? '16:9'] ?? (16 / 9);
   const getBg = (bg: string) =>
     bg.startsWith('linear-gradient') || bg.startsWith('radial-gradient')
       ? { background: bg } : { backgroundColor: bg };
@@ -294,6 +294,8 @@ export default function PPTEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const [canvasContainerW, setCanvasContainerW] = useState(800);
+  // 拖拽排序状态
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   // 观察画布容器宽度变化
   useEffect(() => {
@@ -429,6 +431,53 @@ export default function PPTEditor({
     setSelectedElement(null);
   };
 
+  const duplicateSlide = (index: number) => {
+    const slide = data.slides[index];
+    if (!slide) return;
+    const newSlide: Slide = {
+      ...JSON.parse(JSON.stringify(slide)),
+      id: uuidv4(),
+      order: index + 1,
+    };
+    const newSlides = [
+      ...data.slides.slice(0, index + 1),
+      newSlide,
+      ...data.slides.slice(index + 1),
+    ].map((s, i) => ({ ...s, order: i }));
+    onChange({ ...data, slides: newSlides });
+    setActiveSlideIndex(index + 1);
+  };
+
+  const moveSlide = (from: number, to: number) => {
+    if (from === to) return;
+    const newSlides = [...data.slides];
+    const [moved] = newSlides.splice(from, 1);
+    newSlides.splice(to, 0, moved);
+    onChange({ ...data, slides: newSlides.map((s, i) => ({ ...s, order: i })) });
+    setActiveSlideIndex(to);
+  };
+
+  // 键盘快捷键
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+S 保存
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        onSave();
+      }
+      // Delete/Backspace 删除选中元素
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedElement && activeSlide) {
+        // 不在输入框中触发
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !(e.target as HTMLElement)?.isContentEditable) {
+          deleteElement(activeSlide.id, selectedElement);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onSave, selectedElement, activeSlide, deleteElement]);
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -482,17 +531,40 @@ export default function PPTEditor({
         <div className="flex-1 overflow-y-auto p-2 space-y-2">
           {[...data.slides].sort((a, b) => a.order - b.order).map((slide, idx) => (
             <div key={slide.id} className="relative group">
-              <SlideThumbnail
-                slide={slide} index={idx} isActive={idx === activeSlideIndex}
-                onClick={() => { setActiveSlideIndex(idx); setSelectedElement(null); }}
-              />
+              <div
+                draggable
+                onDragStart={() => setDragIndex(idx)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null && dragIndex !== idx) {
+                    moveSlide(dragIndex, idx);
+                    setDragIndex(idx);
+                  }
+                }}
+                onDragEnd={() => setDragIndex(null)}
+                className={`${dragIndex === idx ? 'opacity-50' : ''} transition-opacity`}
+              >
+                <SlideThumbnail
+                  slide={slide} index={idx} isActive={idx === activeSlideIndex}
+                  aspectRatio={data.aspectRatio}
+                  onClick={() => { setActiveSlideIndex(idx); setSelectedElement(null); }}
+                />
+              </div>
               {data.slides.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => deleteSlide(idx)}
-                  className="absolute top-1 right-1 w-4 h-4 rounded-full bg-destructive/80 text-white text-[10px] hidden group-hover:flex items-center justify-center"
-                  title="删除"
-                >×</button>
+                <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => duplicateSlide(idx)}
+                    className="w-4 h-4 rounded-full bg-primary/80 text-white text-[9px] flex items-center justify-center hover:bg-primary"
+                    title="复制幻灯片"
+                  >⧉</button>
+                  <button
+                    type="button"
+                    onClick={() => deleteSlide(idx)}
+                    className="w-4 h-4 rounded-full bg-destructive/80 text-white text-[10px] flex items-center justify-center hover:bg-destructive"
+                    title="删除"
+                  >×</button>
+                </div>
               )}
             </div>
           ))}
