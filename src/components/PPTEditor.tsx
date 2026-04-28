@@ -699,7 +699,7 @@ export default function PPTEditor({
                   style={{ width: canvasWidth, height: canvasHeight }}
                 >
                   <FabricCanvas
-                    key={`${activeSlide.id}-${canvasWidth}-${canvasHeight}`}
+                    key={activeSlide.id}
                     slide={activeSlide}
                     canvasWidth={canvasWidth}
                     canvasHeight={canvasHeight}
