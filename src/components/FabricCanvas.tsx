@@ -239,7 +239,11 @@ export default function FabricCanvas({
     return () => {
       disposed = true;
       if (fc) {
-        fc.dispose();
+        try {
+          fc.dispose();
+        } catch {
+          // 组件卸载时 DOM 可能已被清理，忽略 dispose 错误
+        }
         fcRef.current = null;
       }
     };
@@ -269,6 +273,7 @@ export default function FabricCanvas({
     if (!fc) return;
 
     getFabric().then((fabric) => {
+      if (fcRef.current !== fc) return; // 组件已卸载，canvas 已释放
       internalUpdateRef.current = true;
       // 删除非辅助线对象
       const nonGuides = fc.getObjects().filter((o: FabricObject) => !o.isGuide);
